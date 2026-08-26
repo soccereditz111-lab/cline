@@ -109,7 +109,9 @@ export async function projectSessionEvent(
 		case "status": {
 			const [session, snapshot] = await Promise.all([
 				readHubSessionRecord(ctx, event.payload.sessionId),
-				readCoreSessionSnapshot(ctx, event.payload.sessionId),
+				readCoreSessionSnapshot(ctx, event.payload.sessionId, {
+					includeMessages: false,
+				}),
 			]);
 			if (session) {
 				ctx.publish(
@@ -409,7 +411,9 @@ async function projectAgentErrorEvent(
 		agentEvent.error instanceof Error
 			? agentEvent.error.message
 			: String(agentEvent.error);
-	const snapshot = await readCoreSessionSnapshot(ctx, sessionId);
+	const snapshot = await readCoreSessionSnapshot(ctx, sessionId, {
+		includeMessages: false,
+	});
 	ctx.publish(
 		ctx.buildEvent(
 			"run.failed",
@@ -442,7 +446,9 @@ async function projectSessionEnded(
 	}
 	const [session, snapshot] = await Promise.all([
 		readHubSessionRecord(ctx, event.payload.sessionId),
-		readCoreSessionSnapshot(ctx, event.payload.sessionId),
+		readCoreSessionSnapshot(ctx, event.payload.sessionId, {
+			includeMessages: false,
+		}),
 	]);
 	if (event.payload.reason === "completed") {
 		const notification = await buildCompletionNotification(session);

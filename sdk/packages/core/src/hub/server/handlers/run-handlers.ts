@@ -294,15 +294,20 @@ export async function handleSessionInput(
 			throw error;
 		}
 		if (result) {
-			const snapshot = await readCoreSessionSnapshot(ctx, sessionId);
+			const snapshot = await readCoreSessionSnapshot(ctx, sessionId, {
+				includeMessages: false,
+			});
 			const error = errorMessageForResult(result);
+			// The transcript riding on result.messages belongs only in the
+			// command reply the caller awaits, not in the fanned-out event.
+			const { messages: _resultMessages, ...eventResult } = result;
 			ctx.publish(
 				ctx.buildEvent(
 					terminalRunEventForReason(result.finishReason),
 					{
 						reason: result.finishReason,
 						...(error ? { error } : {}),
-						result,
+						result: eventResult,
 						...(snapshot ? { snapshot } : {}),
 					},
 					sessionId,

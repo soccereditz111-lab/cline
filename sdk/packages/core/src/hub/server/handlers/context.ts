@@ -188,12 +188,18 @@ export async function readHubSessionRecord(
 export async function readCoreSessionSnapshot(
 	ctx: HubTransportContext,
 	sessionId: string,
+	// High-frequency event publishes (status flips, turn terminations) must
+	// not embed the transcript: it ships the full message history to every
+	// subscriber per event, growing long-lived client processes by the
+	// transcript size each time. Clients fetch messages via commands instead.
+	options?: { includeMessages?: boolean },
 ): Promise<CoreSessionSnapshot | undefined> {
 	const session = await ctx.sessionHost.getSession(sessionId);
 	if (!session) {
 		return undefined;
 	}
 	const [messages, usageSummary] = await Promise.all([
+		options?.includeMessages !== false &&
 		typeof ctx.sessionHost.readSessionMessages === "function"
 			? ctx.sessionHost.readSessionMessages(sessionId)
 			: [],

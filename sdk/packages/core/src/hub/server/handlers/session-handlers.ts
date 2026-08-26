@@ -812,7 +812,7 @@ export async function handleSessionDetach(
 	);
 	const [session, snapshot] = await Promise.all([
 		readHubSessionRecord(ctx, sessionId),
-		readCoreSessionSnapshot(ctx, sessionId),
+		readCoreSessionSnapshot(ctx, sessionId, { includeMessages: false }),
 	]);
 	ctx.publish(
 		ctx.buildEvent(

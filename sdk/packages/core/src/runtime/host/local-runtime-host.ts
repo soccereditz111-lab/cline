@@ -2610,9 +2610,11 @@ export class LocalRuntimeHost implements RuntimeHost {
 			type: "session_snapshot",
 			payload: {
 				sessionId,
+				// Status-driven snapshots are metadata-only; embedding messages
+				// here shipped the full transcript to every subscriber on each
+				// status change.
 				snapshot: createCoreSessionSnapshot({
 					session,
-					messages: await this.readSessionMessages(sessionId),
 					usage: this.usageBySession.get(sessionId),
 					aggregateUsage: this.aggregateUsageBySession.get(sessionId),
 				}),
