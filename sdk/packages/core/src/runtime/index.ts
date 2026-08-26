@@ -12,7 +12,6 @@ export {
 	formatRulesForSystemPrompt,
 	isRuleEnabled,
 	mergeRulesForSystemPrompt,
-	setRuleEnablementOverride,
 } from "./safety/rules";
 export {
 	type SandboxCallOptions,

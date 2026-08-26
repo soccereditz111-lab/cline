@@ -1,70 +1,39 @@
 import { describe, expect, it } from "vitest";
-import type {
-	RuleConfig,
-	UserInstructionConfigWatcher,
-} from "../../extensions/config/user-instruction-config-loader";
+import type { UserInstructionConfigWatcher } from "../../extensions/config/user-instruction-config-loader";
 import {
 	listEnabledRulesFromWatcher,
 	mergeRulesForSystemPrompt,
 	setRuleEnablementOverride,
 } from "./rules";
 
-function makeWatcher(
-	records: Array<{ filePath: string; rule: RuleConfig }>,
-): UserInstructionConfigWatcher {
-	const snapshot = new Map(
-		records.map(({ filePath, rule }) => [
-			rule.name,
-			{ type: "rule" as const, id: rule.name, filePath, item: rule },
-		]),
-	);
-	return {
-		getSnapshot: () => snapshot,
-	} as unknown as UserInstructionConfigWatcher;
-}
+describe("setRuleEnablementOverride", () => {
+	it("excludes rules by file path, on top of frontmatter enablement", () => {
+		const record = (name: string, disabled?: boolean) => ({
+			type: "rule" as const,
+			id: name,
+			filePath: `/rules/${name}.md`,
+			item: { name, disabled, instructions: "x", frontmatter: {} },
+		});
+		const snapshot = new Map([
+			["a", record("a")],
+			["b", record("b", true)],
+		]);
+		const watcher = {
+			getSnapshot: () => snapshot,
+		} as unknown as UserInstructionConfigWatcher;
+		const enabledNames = () =>
+			listEnabledRulesFromWatcher(watcher).map((r) => r.name);
 
-describe("listEnabledRulesFromWatcher", () => {
-	const watcher = makeWatcher([
-		{
-			filePath: "/docs/Cline/Rules/alpha.md",
-			rule: { name: "alpha", instructions: "a", frontmatter: {} },
-		},
-		{
-			filePath: "/repo/.clinerules/beta.md",
-			rule: { name: "beta", instructions: "b", frontmatter: {} },
-		},
-		{
-			filePath: "/repo/.clinerules/gamma.md",
-			rule: {
-				name: "gamma",
-				disabled: true,
-				instructions: "c",
-				frontmatter: {},
-			},
-		},
-	]);
-
-	it("applies the host enablement override by file path, on top of frontmatter", () => {
 		try {
-			setRuleEnablementOverride(
-				(filePath) => filePath !== "/repo/.clinerules/beta.md",
-			);
-			expect(listEnabledRulesFromWatcher(watcher).map((r) => r.name)).toEqual([
-				"alpha",
-			]);
-			// The override cannot resurrect a frontmatter-disabled rule.
+			setRuleEnablementOverride((filePath) => filePath !== "/rules/a.md");
+			expect(enabledNames()).toEqual([]);
+			// The override cannot resurrect the frontmatter-disabled "b".
 			setRuleEnablementOverride(() => true);
-			expect(listEnabledRulesFromWatcher(watcher).map((r) => r.name)).toEqual([
-				"alpha",
-				"beta",
-			]);
+			expect(enabledNames()).toEqual(["a"]);
 		} finally {
 			setRuleEnablementOverride(undefined);
 		}
-		expect(listEnabledRulesFromWatcher(watcher).map((r) => r.name)).toEqual([
-			"alpha",
-			"beta",
-		]);
+		expect(enabledNames()).toEqual(["a"]);
 	});
 });
 

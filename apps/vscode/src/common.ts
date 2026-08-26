@@ -64,18 +64,11 @@ export async function initialize(storageContext: StorageContext): Promise<Webvie
 		})
 	}
 
-	// The Rules/Workflows tabs read and write <Documents>/Cline/* using the
-	// platform-resolved Documents folder (PowerShell MyDocuments on Windows,
-	// xdg-user-dir on Linux), while the SDK's config discovery defaults to
-	// ~/Documents. Point the SDK at the same folder so rules shown in the UI
-	// actually reach the system prompt (#13542), and apply the Rules tab
-	// enable/disable toggles (read live from StateManager) when the SDK
-	// composes the prompt.
-	try {
-		setDocumentsDir(await getDocumentsPath())
-	} catch (error) {
-		Logger.error("[Cline] Failed to resolve the Documents directory for SDK config discovery:", error)
-	}
+	// The Rules tab reads/writes <Documents>/Cline/* via the platform-resolved
+	// Documents folder, while SDK config discovery defaults to ~/Documents.
+	// Point the SDK at the same folder and apply the Rules tab toggles when it
+	// composes the system prompt (#13542).
+	setDocumentsDir(await getDocumentsPath().catch(() => undefined))
 	setRuleEnablementOverride(isRuleEnabledByRulesTabToggles)
 
 	// Register host-only SDK provider handlers (e.g. VS Code Language Model API),
@@ -112,10 +105,9 @@ export async function initialize(storageContext: StorageContext): Promise<Webvie
 }
 
 /**
- * Rules tab toggle enforcement for SDK sessions: a rule file is excluded from
- * the system prompt when its toggle (keyed by absolute file path) is off.
- * Rules the tab does not manage (AGENTS.md, ~/.cline/rules, ...) have no
- * toggle entry and stay enabled.
+ * A rule file is excluded from the system prompt when its Rules tab toggle
+ * (keyed by absolute file path) is off. Rules the tab does not manage
+ * (AGENTS.md, ~/.cline/rules, ...) have no toggle entry and stay enabled.
  */
 function isRuleEnabledByRulesTabToggles(ruleFilePath: string): boolean {
 	try {
@@ -124,15 +116,10 @@ function isRuleEnabledByRulesTabToggles(ruleFilePath: string): boolean {
 			...stateManager.getGlobalSettingsKey("globalClineRulesToggles"),
 			...stateManager.getWorkspaceStateKey("localClineRulesToggles"),
 		}
-		for (const [togglePath, enabled] of Object.entries(toggles)) {
-			if (arePathsEqual(togglePath, ruleFilePath)) {
-				return enabled
-			}
-		}
+		return Object.entries(toggles).find(([path]) => arePathsEqual(path, ruleFilePath))?.[1] ?? true
 	} catch {
-		// StateManager unavailable (failed init): don't drop rules.
+		return true // StateManager unavailable: don't drop rules
 	}
-	return true
 }
 
 async function showVersionUpdateAnnouncement(stateManager: StateManager) {

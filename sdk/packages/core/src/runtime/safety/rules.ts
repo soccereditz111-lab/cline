@@ -10,10 +10,9 @@ export function isRuleEnabled(rule: RuleConfig): boolean {
 let RULE_ENABLEMENT_OVERRIDE: ((ruleFilePath: string) => boolean) | undefined;
 
 /**
- * Host override applied on top of frontmatter enablement when composing the
- * system prompt, keyed by the rule's file path (e.g. the VS Code Rules tab
- * toggles). Returning `false` excludes the rule. Evaluated on every prompt
- * composition, so changes take effect on the next turn.
+ * Host hook applied on top of frontmatter enablement on every prompt
+ * composition (e.g. the VS Code Rules tab toggles, keyed by rule file path).
+ * Returning `false` excludes the rule.
  */
 export function setRuleEnablementOverride(
 	override: ((ruleFilePath: string) => boolean) | undefined,

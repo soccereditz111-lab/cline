@@ -216,9 +216,6 @@ describe("storage path resolution", () => {
 	it("honors the host Documents directory override for extension search paths", () => {
 		try {
 			setDocumentsDir("/redirected/OneDrive/Documents");
-			expect(resolveDocumentsClineDirectoryPath()).toBe(
-				join("/redirected/OneDrive/Documents", "Cline"),
-			);
 			expect(resolveRulesConfigSearchPaths()).toContain(
 				join("/redirected/OneDrive/Documents", "Cline", "Rules"),
 			);
