@@ -504,6 +504,7 @@ export {
 	formatRulesForSystemPrompt,
 	isRuleEnabled,
 	mergeRulesForSystemPrompt,
+	setRuleEnablementOverride,
 } from "./runtime/safety/rules";
 export {
 	type SandboxCallOptions,

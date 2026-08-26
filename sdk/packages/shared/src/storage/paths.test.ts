@@ -18,6 +18,7 @@ import {
 	resolveConnectorDataDir,
 	resolveConnectorSettingsPath,
 	resolveDbDataDir,
+	resolveDocumentsClineDirectoryPath,
 	resolveGlobalAgentsRulesPath,
 	resolveGlobalSettingsPath,
 	resolveHooksConfigSearchPaths,
@@ -27,6 +28,7 @@ import {
 	resolveSessionDataDir,
 	resolveTeamDataDir,
 	resolveWorkflowsConfigSearchPaths,
+	setDocumentsDir,
 } from "./paths";
 
 type EnvSnapshot = {
@@ -208,6 +210,23 @@ describe("storage path resolution", () => {
 		);
 		expect(resolveRulesConfigSearchPaths()).not.toContain(
 			join("/tmp/home", ".cline", "data", RULES_CONFIG_DIRECTORY_NAME),
+		);
+	});
+
+	it("honors the host Documents directory override for extension search paths", () => {
+		try {
+			setDocumentsDir("/redirected/OneDrive/Documents");
+			expect(resolveDocumentsClineDirectoryPath()).toBe(
+				join("/redirected/OneDrive/Documents", "Cline"),
+			);
+			expect(resolveRulesConfigSearchPaths()).toContain(
+				join("/redirected/OneDrive/Documents", "Cline", "Rules"),
+			);
+		} finally {
+			setDocumentsDir(undefined);
+		}
+		expect(resolveDocumentsClineDirectoryPath()).toContain(
+			join("Documents", "Cline"),
 		);
 	});
 

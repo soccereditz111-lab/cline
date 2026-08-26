@@ -138,8 +138,22 @@ export function resolveClineDir(): string {
 	return join(HOME_DIR, ".cline");
 }
 
+let DOCUMENTS_DIR: string | undefined;
+
+/**
+ * Host override for the platform Documents directory used by the
+ * `<Documents>/Cline/*` extension search paths (Rules, Workflows, Hooks,
+ * Plugins). Hosts that resolve Documents natively (OneDrive-redirected
+ * Documents on Windows, xdg-user-dirs on Linux) set this so config
+ * discovery scans the same directory their UI reads and writes, instead
+ * of the `~/Documents` fallback below.
+ */
+export function setDocumentsDir(dir: string | undefined): void {
+	DOCUMENTS_DIR = dir?.trim() || undefined;
+}
+
 export function resolveDocumentsClineDirectoryPath(): string {
-	return join(HOME_DIR, "Documents", "Cline");
+	return join(DOCUMENTS_DIR ?? join(HOME_DIR, "Documents"), "Cline");
 }
 
 type DocumentsExtensionName =

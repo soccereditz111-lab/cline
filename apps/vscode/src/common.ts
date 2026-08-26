@@ -1,13 +1,14 @@
 import { WebviewProvider } from "./core/webview"
 import "./utils/path" // necessary to have access to String.prototype.toPosix
 
-import { setSdkLogger } from "@cline/core"
+import { setDocumentsDir, setRuleEnablementOverride, setSdkLogger } from "@cline/core"
 import { HostProvider } from "@/hosts/host-provider"
 import { Logger } from "@/shared/services/Logger"
 import type { StorageContext } from "@/shared/storage/storage-context"
 import { clearOnboardingModelsCache } from "./core/controller/models/getClineOnboardingModels"
 import { HookDiscoveryCache } from "./core/hooks/HookDiscoveryCache"
 import { HookProcessRegistry } from "./core/hooks/HookProcessRegistry"
+import { getDocumentsPath } from "./core/storage/documents-path"
 import { StateManager } from "./core/storage/StateManager"
 import { AgentConfigLoader } from "./core/task/tools/subagent/AgentConfigLoader"
 import { ExtensionRegistryInfo } from "./registry"
@@ -63,6 +64,20 @@ export async function initialize(storageContext: StorageContext): Promise<Webvie
 		})
 	}
 
+	// The Rules/Workflows tabs read and write <Documents>/Cline/* using the
+	// platform-resolved Documents folder (PowerShell MyDocuments on Windows,
+	// xdg-user-dir on Linux), while the SDK's config discovery defaults to
+	// ~/Documents. Point the SDK at the same folder so rules shown in the UI
+	// actually reach the system prompt (#13542), and apply the Rules tab
+	// enable/disable toggles (read live from StateManager) when the SDK
+	// composes the prompt.
+	try {
+		setDocumentsDir(await getDocumentsPath())
+	} catch (error) {
+		Logger.error("[Cline] Failed to resolve the Documents directory for SDK config discovery:", error)
+	}
+	setRuleEnablementOverride(isRuleEnabledByRulesTabToggles)
+
 	// Register host-only SDK provider handlers (e.g. VS Code Language Model API),
 	// which depend on the `vscode` module and cannot live in the SDK package.
 	// Must run before any handler is built (standalone utilities or task loop).
@@ -94,6 +109,30 @@ export async function initialize(storageContext: StorageContext): Promise<Webvie
 	telemetryService.captureExtensionActivated()
 
 	return webview
+}
+
+/**
+ * Rules tab toggle enforcement for SDK sessions: a rule file is excluded from
+ * the system prompt when its toggle (keyed by absolute file path) is off.
+ * Rules the tab does not manage (AGENTS.md, ~/.cline/rules, ...) have no
+ * toggle entry and stay enabled.
+ */
+function isRuleEnabledByRulesTabToggles(ruleFilePath: string): boolean {
+	try {
+		const stateManager = StateManager.get()
+		const toggles = {
+			...stateManager.getGlobalSettingsKey("globalClineRulesToggles"),
+			...stateManager.getWorkspaceStateKey("localClineRulesToggles"),
+		}
+		for (const [togglePath, enabled] of Object.entries(toggles)) {
+			if (arePathsEqual(togglePath, ruleFilePath)) {
+				return enabled
+			}
+		}
+	} catch {
+		// StateManager unavailable (failed init): don't drop rules.
+	}
+	return true
 }
 
 async function showVersionUpdateAnnouncement(stateManager: StateManager) {
